@@ -687,6 +687,18 @@ def record_analytics_event(payload: AnalyticsEvent, request: Request):
     allowed_events = {"page_view", "tool_open", "tool_submit"}
     if payload.event not in allowed_events:
         raise HTTPException(400, "Unknown analytics event.")
+    # Exclude identifiable automated clients from visitor analytics only.
+    user_agent = request.headers.get("user-agent", "").lower().strip()
+    bot_markers = (
+        "bot", "crawler", "spider", "slurp", "headlesschrome",
+        "python-requests", "python-urllib", "curl/", "wget/",
+        "httpx/", "go-http-client", "uptimerobot", "pingdom",
+        "facebookexternalhit", "preview", "scrapy", "lighthouse",
+    )
+    if not user_agent or any(marker in user_agent for marker in bot_markers):
+        return Response(status_code=204)
+    if request.headers.get("sec-purpose", "").lower().find("prefetch") >= 0:
+        return Response(status_code=204)
     tool_ids = {tool_id for tool_id, _, _ in TOOLS}
     tool_id = payload.tool.strip().lower() if payload.tool.strip().lower() in tool_ids else ""
     path = "/" + payload.path.lstrip("/").split("?", 1)[0][:180]
