@@ -684,7 +684,7 @@ def _record_system_event(event: str, tool_id: str = "") -> None:
 @app.post("/api/analytics/event", status_code=204)
 def record_analytics_event(payload: AnalyticsEvent, request: Request):
     _rate_limit(request, "analytics", 120, 60)
-    allowed_events = {"page_view", "tool_open", "tool_submit"}
+    allowed_events = {"page_view", "tool_open", "tool_submit", "interaction", "visible_15s"}
     if payload.event not in allowed_events:
         raise HTTPException(400, "Unknown analytics event.")
     # Exclude identifiable automated clients from visitor analytics only.

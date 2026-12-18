@@ -34,6 +34,20 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(summary["totals"]["pageviews"], 3)
         self.assertEqual(summary["top_tools"][0], {"name": "merge", "count": 1})
 
+    def test_engagement_is_unique_and_requires_pageview(self):
+        for visitor in ("a", "b"):
+            self.analytics.record("page_view", visitor_hash=visitor)
+        self.analytics.record("interaction", visitor_hash="a")
+        self.analytics.record("interaction", visitor_hash="a")
+        self.analytics.record("interaction", visitor_hash="missing_pageview")
+        for visitor in ("a", "b"):
+            self.analytics.record("visible_15s", visitor_hash=visitor)
+        totals = self.analytics.summary(1)["totals"]
+        self.assertEqual(totals["visitors"], 2)
+        self.assertEqual(totals["pageviews"], 2)
+        self.assertEqual(totals["interacted"], 1)
+        self.assertEqual(totals["visible_15s"], 2)
+
     def test_event_endpoint_and_admin_access(self):
         with patch.object(app_module, "ANALYTICS_STORE", self.analytics):
             response = self.client.post(

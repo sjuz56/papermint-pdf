@@ -84,6 +84,16 @@ class AnalyticsStore:
                 """
             )
             cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS analytics_engagement (
+                    day TEXT NOT NULL,
+                    visitor_hash TEXT NOT NULL,
+                    signal TEXT NOT NULL,
+                    PRIMARY KEY(day, visitor_hash, signal)
+                )
+                """
+            )
+            cursor.execute(
                 "CREATE INDEX IF NOT EXISTS analytics_visitors_day_idx "
                 "ON analytics_daily_visitors(day)"
             )
@@ -148,17 +158,30 @@ class AnalyticsStore:
                     ("day", "path", "source"),
                     (day, path, source),
                 )
-            self._increment(
-                cursor,
-                "analytics_events",
-                ("day", "event", "tool_id"),
-                (day, event, tool_id),
-            )
+            if event in {"interaction", "visible_15s"}:
+                if visitor_hash:
+                    p = self._placeholder
+                    cursor.execute(
+                        f"INSERT INTO analytics_engagement (day, visitor_hash, signal) "
+                        f"VALUES ({p}, {p}, {p}) ON CONFLICT (day, visitor_hash, signal) DO NOTHING",
+                        (day, visitor_hash, event),
+                    )
+            else:
+                self._increment(
+                    cursor,
+                    "analytics_events",
+                    ("day", "event", "tool_id"),
+                    (day, event, tool_id),
+                )
 
         cutoff = (datetime.now(timezone.utc).date() - timedelta(days=45)).isoformat()
         with self._connect() as connection:
             connection.cursor().execute(
                 f"DELETE FROM analytics_daily_visitors WHERE day < {self._placeholder}",
+                (cutoff,),
+            )
+            connection.cursor().execute(
+                f"DELETE FROM analytics_engagement WHERE day < {self._placeholder}",
                 (cutoff,),
             )
 
@@ -177,6 +200,13 @@ class AnalyticsStore:
                 (start,),
             )
             visitors = {row[0]: int(row[1]) for row in cursor.fetchall()}
+            cursor.execute(
+                f"SELECT e.day, e.signal, COUNT(*) FROM analytics_engagement e "
+                f"JOIN analytics_daily_visitors v ON v.day = e.day AND v.visitor_hash = e.visitor_hash "
+                f"WHERE e.day >= {placeholder} GROUP BY e.day, e.signal",
+                (start,),
+            )
+            engagement = {(row[0], row[1]): int(row[2]) for row in cursor.fetchall()}
             cursor.execute(
                 f"SELECT day, SUM(views) FROM analytics_pageviews "
                 f"WHERE day >= {placeholder} GROUP BY day",
@@ -211,7 +241,9 @@ class AnalyticsStore:
             funnel = {row[0]: int(row[1]) for row in cursor.fetchall()}
 
         daily = [
-            {"day": day, "visitors": visitors.get(day, 0), "pageviews": pageviews.get(day, 0)}
+            {"day": day, "visitors": visitors.get(day, 0), "pageviews": pageviews.get(day, 0),
+             "interacted": engagement.get((day, "interaction"), 0),
+             "visible_15s": engagement.get((day, "visible_15s"), 0)}
             for day in day_labels
         ]
         return {
@@ -219,6 +251,8 @@ class AnalyticsStore:
             "totals": {
                 "visitors": sum(visitors.values()),
                 "pageviews": sum(pageviews.values()),
+                "interacted": sum(row["interacted"] for row in daily),
+                "visible_15s": sum(row["visible_15s"] for row in daily),
                 "tool_submits": funnel.get("tool_submit", 0),
                 "registrations": funnel.get("registration", 0),
                 "checkouts": funnel.get("checkout_started", 0),
