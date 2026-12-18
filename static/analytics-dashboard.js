@@ -34,7 +34,7 @@ async function loadAnalytics() {
     list('analyticsPages', data.top_pages);
     const daily = document.getElementById('analyticsDaily');
     daily.innerHTML = data.daily.slice(-14).reverse().map(row => `
-      <tr><td>${escapeHtml(row.day)}</td><td>${number(row.visitors)}</td><td>${number(row.pageviews)}</td></tr>
+      <tr><td>${escapeHtml(row.day)}</td><td>${number(row.visitors)}</td><td>${number(row.pageviews)}</td><td>${row.day < '2026-12-18' ? '—' : number(row.interacted)}</td><td>${row.day < '2026-12-18' ? '—' : number(row.visible_15s)}</td></tr>
     `).join('');
     document.getElementById('analyticsContent').classList.remove('hidden');
   } catch (error) {
