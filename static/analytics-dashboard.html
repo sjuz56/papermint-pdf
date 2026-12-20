@@ -20,18 +20,21 @@
   <div id="analyticsContent" class="hidden">
     <section class="analytics-grid">
       <article class="analytics-card"><span>Visitors</span><strong data-metric="visitors">0</strong></article>
+      <article class="analytics-card"><span>Interacted visitors</span><strong data-metric="interacted">0</strong></article>
+      <article class="analytics-card"><span>Visible for 15+ seconds</span><strong data-metric="visible_15s">0</strong></article>
       <article class="analytics-card"><span>Page views</span><strong data-metric="pageviews">0</strong></article>
       <article class="analytics-card"><span>Tool starts</span><strong data-metric="tool_submits">0</strong></article>
       <article class="analytics-card"><span>Registrations</span><strong data-metric="registrations">0</strong></article>
       <article class="analytics-card"><span>Checkouts opened</span><strong data-metric="checkouts">0</strong></article>
       <article class="analytics-card"><span>Subscriptions</span><strong data-metric="subscriptions">0</strong></article>
     </section>
+    <p>Interaction and visible-time signals are estimates, not proof of human traffic. They are collected only from the new tracking rollout (20 December 2026); earlier traffic cannot be classified.</p>
     <section class="analytics-columns">
       <article class="analytics-card"><h2>Traffic sources</h2><ul id="analyticsSources" class="analytics-list"></ul></article>
       <article class="analytics-card"><h2>Popular tools</h2><ul id="analyticsTools" class="analytics-list"></ul></article>
       <article class="analytics-card"><h2>Top pages</h2><ul id="analyticsPages" class="analytics-list"></ul></article>
     </section>
-    <section class="analytics-card" style="margin-top:18px;overflow:auto"><h2>Recent days</h2><table class="analytics-table"><thead><tr><th>Day</th><th>Visitors</th><th>Page views</th></tr></thead><tbody id="analyticsDaily"></tbody></table></section>
+    <section class="analytics-card" style="margin-top:18px;overflow:auto"><h2>Recent days</h2><table class="analytics-table"><thead><tr><th>Day</th><th>Visitors</th><th>Page views</th><th>Interacted</th><th>15s visible</th></tr></thead><tbody id="analyticsDaily"></tbody></table></section>
   </div>
 </main>
 <script src="/static/analytics-dashboard.js"></script>
